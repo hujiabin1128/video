@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Redirecting&hellip;</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px;
+    display: grid; place-items: center; text-align: center;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f7f8fa; color: #1f2328;
+  }
+  .box { max-width: 32rem; }
+  h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .5rem; }
+  p { margin: .25rem 0; color: #57606a; }
+  a { color: #0969da; word-break: break-all; }
+  .hint { font-size: .875rem; margin-top: 1.25rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    p { color: #8b949e; }
+    a { color: #58a6ff; }
+  }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="title">Opening the video&hellip;</h1>
+  <p id="message">Please wait a moment.</p>
+
+  <div id="fallback" hidden>
+    <p>If you are not redirected automatically, <a id="manual" href="#">click here to continue</a>.</p>
+  </div>
+
+  <p class="hint" id="hint">Scanning this code again will always take you to the latest video.</p>
+</div>
+
+<noscript>
+  <p>JavaScript is required to open the video. Please enable it or use a different browser, then scan the code again.</p>
+</noscript>
+
+<script>
+(function () {
+  var id = new URLSearchParams(location.search).get('id') || 'default';
+  var title = document.getElementById('title');
+  var message = document.getElementById('message');
+  var hint = document.getElementById('hint');
+
+  function fail(text) {
+    title.textContent = 'Unable to open the video';
+    message.textContent = text;
+    hint.hidden = true;
+  }
+
+  // Cache-busting: always fetch the current configuration.
+  fetch('./links.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (cfg) {
+      var url = cfg[id];
+      if (!url || typeof url !== 'string') {
+        fail('This link is not configured yet (ID: ' + id + '). Please contact the publisher.');
+        return;
+      }
+      // Only allow web URLs; blocks javascript:/data: injection via the config file.
+      if (!/^https?:\/\//i.test(url)) {
+        fail('The configured destination is not a valid web address.');
+        return;
+      }
+      var link = document.getElementById('manual');
+      link.href = url;
+      link.textContent = url;
+      document.getElementById('fallback').hidden = false;
+      location.replace(url);
+    })
+    .catch(function () {
+      fail('Could not load the link configuration. Please check your connection and scan the code again.');
+    });
+})();
+</script>
+</body>
+</html>
